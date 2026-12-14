@@ -1,0 +1,10 @@
+customtkinter
+google-api-python-client
+google-auth
+google-auth-httplib2
+google-auth-oauthlib
+openpyxl
+playwright
+pypdf
+pytest
+python-dotenv
