@@ -3,7 +3,7 @@ import os
 import pytest
 from playwright.sync_api import sync_playwright
 
-from services.consulta_pf import verificar_campos, verificar_emissao
+from services.consulta_pf import aviso_certidao_valida, verificar_campos, verificar_emissao
 
 
 @pytest.fixture(scope="module")
@@ -44,6 +44,29 @@ def test_identifica_emissao_sem_clicar(navegador, nome):
         else:
             with pytest.raises(RuntimeError, match="Emitir Certidão"):
                 verificar_emissao(pagina, timeout_ms=300)
+        assert pagina.title() == ""
+    finally:
+        pagina.close()
+
+
+@pytest.mark.parametrize("oculto,acao,esperado", [
+    ("", "Emitir Nova Certidão", True),
+    ("hidden", "Emitir Nova Certidão", False),
+    ("", "Emitir Certidão", False),
+])
+def test_aviso_existente(navegador, oculto, acao, esperado):
+    pagina = navegador.new_page()
+    try:
+        pagina.set_content(f"""
+            <button>Consultar Certidão</button>
+            <section {oculto}>
+                <h2>Certidão Válida Encontrada</h2>
+                <button>Consultar Certidão</button>
+                <button>{acao}</button>
+            </section>
+            <script>document.onclick = () => document.title = 'clicou'</script>
+        """)
+        assert aviso_certidao_valida(pagina) is esperado
         assert pagina.title() == ""
     finally:
         pagina.close()

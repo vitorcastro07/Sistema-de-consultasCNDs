@@ -24,6 +24,15 @@ def verificar_emissao(pagina: Page, timeout_ms: int = 15000) -> None:
         raise RuntimeError("Não foi possível identificar o botão Emitir Certidão.") from erro
 
 
+def aviso_certidao_valida(pagina: Page) -> bool:
+    """Verifica a tela atual. Ausência do aviso não determina a situação fiscal."""
+    textos = ("Certidão Válida Encontrada", "Consultar Certidão", "Emitir Nova Certidão")
+    return all(
+        pagina.get_by_text(texto, exact=True).filter(visible=True).count() > 0
+        for texto in textos
+    )
+
+
 def main():
     with sync_playwright() as pw:
         navegador = pw.chromium.launch(
