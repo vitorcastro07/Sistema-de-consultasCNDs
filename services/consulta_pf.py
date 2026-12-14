@@ -37,14 +37,14 @@ def aviso_certidao_valida(pagina: Page) -> bool:
     )
 
 
-def emitir_nova_pf(pagina: Page, nome: str, *, autorizado: bool = False,
+def emitir_nova_pf(pagina: Page, nome: str, *, cpf_esperado: str, autorizado: bool = False,
                      raiz: Path = ROOT) -> Path:
     """Etapa individual, com a janela de confirmação já aberta."""
     if not autorizado:
         raise PermissionError("Emissão individual não autorizada.")
     if not aviso_certidao_valida(pagina):
         raise RuntimeError("Aviso de certidão válida não confirmado.")
-    return _salvar_nova_pf(pagina, nome, raiz=raiz)
+    return _salvar_nova_pf(pagina, nome, cpf_esperado=cpf_esperado, raiz=raiz)
 
 
 def main():

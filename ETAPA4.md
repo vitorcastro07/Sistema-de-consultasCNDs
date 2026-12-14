@@ -13,6 +13,17 @@ Emitir Nova Certidão. Configure DOWNLOAD_DIR no .env para uma pasta privada,
 por exemplo DOWNLOAD_DIR="C:/Documentos/CND". O padrão é downloads no projeto.
 O nome inclui o cliente e a data local do download. Repetições ganham um sufixo.
 
-Os testes verificam a estrutura do PDF, sem confirmar titularidade ou autenticidade.
-O fluxo real ainda precisa de validação. Nenhum status muda nesta etapa.
-Se o download falhar, verifique a situação no portal antes de repetir a emissão.
+## Emissão individual experimental
+
+O comando separado `python -m services.individual_pf` encerra por padrão sem
+abrir o navegador. Valide esse comportamento antes de uma emissão autorizada.
+Somente para uma operação real autorizada, configure DOWNLOAD_DIR em uma pasta
+privada e DRY_RUN=false no .env. O operador precisa confirmar com EMITIR antes
+de informar os dados no terminal local. Restaure DRY_RUN=true depois do teste.
+
+O fluxo cobre apenas o aviso de certidão válida já existente. Confere o CPF
+no aviso e busca no texto do PDF um CPF identificado pelo rótulo CPF.
+PDFs digitalizados ou com outro formato podem ser recusados. Isso não verifica
+autenticidade. Confira o arquivo manualmente. Nenhuma planilha é alterada.
+Em caso de erro, confira o portal antes de repetir, pois a emissão pode ter ocorrido.
+O fluxo completo foi testado apenas em páginas simuladas.

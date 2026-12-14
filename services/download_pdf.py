@@ -13,7 +13,7 @@ from config import ROOT
 
 
 def _salvar_nova_pf(pagina: Page, nome: str, *, raiz: Path = ROOT,
-                    timeout_ms: int = 30000) -> Path:
+                    cpf_esperado: str, timeout_ms: int = 30000) -> Path:
     """Chamar apenas após confirmação do aviso e autorização de emissão."""
     pasta = raiz / (dotenv_values(raiz / ".env").get("DOWNLOAD_DIR") or "downloads")
     pasta.mkdir(parents=True, exist_ok=True)
@@ -28,6 +28,12 @@ def _salvar_nova_pf(pagina: Page, nome: str, *, raiz: Path = ROOT,
             pdf = PdfReader(dados, strict=True)
             if pdf.is_encrypted or not len(pdf.pages):
                 raise ValueError("PDF protegido ou sem páginas.")
+            texto = "\n".join(pagina_pdf.extract_text() for pagina_pdf in pdf.pages)
+            titulares = re.findall(
+                r"\bCPF\s*:?\s*(\d{3}\.?\d{3}\.?\d{3}-?\d{2})(?!\d)", texto, re.I
+            )
+            if {re.sub(r"\D", "", cpf) for cpf in titulares} != {cpf_esperado}:
+                raise ValueError("CPF ausente, ambíguo ou divergente no PDF.")
             dados.seek(0)
             for indice in range(1000):
                 sufixo = f"_{indice}" if indice else ""
