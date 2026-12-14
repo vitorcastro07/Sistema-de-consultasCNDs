@@ -70,3 +70,37 @@ def test_aviso_existente(navegador, oculto, acao, esperado):
         assert pagina.title() == ""
     finally:
         pagina.close()
+
+
+@pytest.mark.parametrize("valido", [True, False])
+def test_download_local(navegador, tmp_path, valido):
+    from base64 import b64encode
+    from pypdf.errors import PdfReadError
+    from services.consulta_pf import emitir_nova_pf
+
+    pagina = navegador.new_page(accept_downloads=True)
+    try:
+        (tmp_path / ".env").write_text("DOWNLOAD_DIR=pasta de teste")
+        conteudo = pagina.pdf() if valido else b"erro"
+        url = "data:application/pdf;base64," + b64encode(conteudo).decode()
+        pagina.set_content(f"""
+            <h2>Certidão Válida Encontrada</h2>
+            <button>Consultar Certidão</button>
+            <a download="ignorado.pdf" href="{url}">Emitir Nova Certidão</a>
+        """)
+        with pytest.raises(PermissionError):
+            emitir_nova_pf(pagina, "Teste", raiz=tmp_path)
+        if not valido:
+            with pytest.raises(PdfReadError):
+                emitir_nova_pf(pagina, "Teste", autorizado=True, raiz=tmp_path)
+            assert not list(tmp_path.rglob("*.pdf"))
+            return
+        arquivos = [emitir_nova_pf(pagina, "Teste/A", autorizado=True, raiz=tmp_path)
+                    for _ in range(2)]
+        assert arquivos[0] != arquivos[1]
+        for caminho in arquivos:
+            assert caminho.parent == tmp_path / "pasta de teste"
+            assert caminho.name.startswith("CND_PF_Teste_A_")
+            assert caminho.read_bytes() == conteudo
+    finally:
+        pagina.close()

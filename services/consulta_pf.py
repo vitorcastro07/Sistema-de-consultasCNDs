@@ -1,5 +1,9 @@
 """Inspeciona o formulário público de PF sem preencher nem enviar dados."""
 import os
+from pathlib import Path
+
+from config import ROOT
+from services.download_pdf import _salvar_nova_pf
 
 from playwright.sync_api import Error, Page, expect, sync_playwright
 
@@ -33,13 +37,23 @@ def aviso_certidao_valida(pagina: Page) -> bool:
     )
 
 
+def emitir_nova_pf(pagina: Page, nome: str, *, autorizado: bool = False,
+                     raiz: Path = ROOT) -> Path:
+    """Etapa individual, com a janela de confirmação já aberta."""
+    if not autorizado:
+        raise PermissionError("Emissão individual não autorizada.")
+    if not aviso_certidao_valida(pagina):
+        raise RuntimeError("Aviso de certidão válida não confirmado.")
+    return _salvar_nova_pf(pagina, nome, raiz=raiz)
+
+
 def main():
     with sync_playwright() as pw:
         navegador = pw.chromium.launch(
             headless=False, executable_path=os.getenv("CND_CHROMIUM")
         )
         try:
-            pagina = navegador.new_page(accept_downloads=False)
+            pagina = navegador.new_page(accept_downloads=True)
             resposta = pagina.goto(URL, wait_until="domcontentloaded")
             if not resposta or not resposta.ok:
                 raise RuntimeError("Falha ao abrir o portal da Receita.")
