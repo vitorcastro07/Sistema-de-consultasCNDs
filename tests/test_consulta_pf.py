@@ -3,7 +3,7 @@ import os
 import pytest
 from playwright.sync_api import sync_playwright
 
-from services.consulta_pf import verificar_campos
+from services.consulta_pf import verificar_campos, verificar_emissao
 
 
 @pytest.fixture(scope="module")
@@ -30,5 +30,20 @@ def test_formulario_local(navegador, data):
         else:
             with pytest.raises(RuntimeError, match="Data de Nascimento"):
                 verificar_campos(pagina, timeout_ms=300)
+    finally:
+        pagina.close()
+
+
+@pytest.mark.parametrize("nome", ["Emitir Certidão", "Consultar Certidão", "Emitir Certidão antiga"])
+def test_identifica_emissao_sem_clicar(navegador, nome):
+    pagina = navegador.new_page()
+    try:
+        pagina.set_content(f'<button onclick="document.title=1">{nome}</button>')
+        if nome == "Emitir Certidão":
+            verificar_emissao(pagina)
+        else:
+            with pytest.raises(RuntimeError, match="Emitir Certidão"):
+                verificar_emissao(pagina, timeout_ms=300)
+        assert pagina.title() == ""
     finally:
         pagina.close()

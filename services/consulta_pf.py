@@ -16,6 +16,14 @@ def verificar_campos(pagina: Page, timeout_ms: int = 15000) -> None:
             raise RuntimeError(f"Não foi possível confirmar o campo {nome}.") from erro
 
 
+def verificar_emissao(pagina: Page, timeout_ms: int = 15000) -> None:
+    botao = pagina.get_by_role("button", name="Emitir Certidão", exact=True)
+    try:
+        expect(botao).to_be_visible(timeout=timeout_ms)
+    except (AssertionError, Error) as erro:
+        raise RuntimeError("Não foi possível identificar o botão Emitir Certidão.") from erro
+
+
 def main():
     with sync_playwright() as pw:
         navegador = pw.chromium.launch(
@@ -27,7 +35,8 @@ def main():
             if not resposta or not resposta.ok:
                 raise RuntimeError("Falha ao abrir o portal da Receita.")
             verificar_campos(pagina)
-            print("CPF e Data de Nascimento visíveis e editáveis. Nenhuma consulta enviada.")
+            verificar_emissao(pagina)
+            print("Campos de PF e botão Emitir Certidão identificados. Nenhuma consulta enviada.")
         finally:
             navegador.close()
 
